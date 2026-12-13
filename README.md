@@ -134,3 +134,29 @@ PUBLISH_SCOPE.md             公开范围与排除项、以及为什么排除
 ### English summary
 
 A public commitment record for a private IP evidence chain: 2,683 files → Merkle root `bd08d9b2…7773a` → `ROOT.txt` → Bitcoin blocks 977354/977367/977390 (OpenTimestamps, dual-source verified) + a DigiCert RFC3161 timestamp (genTime 2026-11-26T04:50:28Z; six TSAs return tokens for the same digest, all signature-verified, four chaining to public roots) + an Ed25519 authorship claim (fingerprint `866dab20…0468e`) + entries in both Rekor v1 and v2 public transparency logs. Only commitments are published; source files, private keys and file listings are not. This is **not** a notarization and makes **no** ownership endorsement. Verification requires no trust in us: recompute the hashes, check the blocks on a public explorer, verify the signature with the published public key.
+
+---
+
+## 九、构建来源证明的复核（2026-12-13 新增）
+
+本仓的 `evidence-20261127b` 也发布了 SLSA 构建来源证明。复核器与十三例自检在跨仓位置：
+[`AITB-Bench/aitb-bench` → `tools/slsa-verify/`](https://github.com/AITB-Bench/aitb-bench/tree/main/tools/slsa-verify)。
+只依赖 Python 标准库 + `cryptography`，不需要 GitHub 账号。
+
+```bash
+python verify_provenance.py --file uibc-ip-standing.zip \
+  --repo zhaoxinghua09-cell/uibc-ip-standing --bundle uibc-ip-standing.attestations.json \
+  --root-cache trusted_root.json --expect-commit <40-hex> --expect-source-ref refs/heads/main
+```
+
+三点必须写明，否则会被读成比实际更强的结论：
+
+1. **ref 与 commit 是两件事。** 该 release 的 tag 指向 `a45df6a`，而 bundle 断言的 ref 是
+   `refs/heads/main`。能站住的说法是「归档来自 commit `a45df6a`」，**不是**「推送 tag 触发了构建」。
+   期望 tag ref 的复核会失败，这是设计如此。
+2. **发布时刻只作内部一致性检查**，不是安全边界——发布方自己选的时间，绑不住任何对方也能选的东西。
+3. **VSA 与 witness cosigning 明确不做**，理由写在验证器的 `excluded_checks` 里。
+   沉默不等于通过：没做的检查会在输出里列名。
+
+口径依据：[slsa-framework/slsa#1697](https://github.com/slsa-framework/slsa/discussions/1697)
+已接受的答复（2026-12-13）。
